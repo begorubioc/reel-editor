@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  gen-template: copy this file to build your own explanatory motion (rename the id in the 4 places it appears).
+
+  Contract (break it and the render breaks silently):
+    - <template> with #root; data-width/data-height on <html> set the native size; place it with the card's "box".
+    - ONE paused GSAP timeline registered as window.__timelines["<id>"]; the renderer seeks it frame by frame.
+    - Deterministic: no Date, no Math.random, no requestAnimationFrame, no CSS animations/transitions.
+    - Read vars from window.__hyperframes.getVariables(). `dur` = real card length (the template does not pass it
+      any other way — time your exit from it). Cue vars are seconds from the card start, tied to spoken words.
+    - Brand comes from the host: var(--panel), var(--accent), var(--surface), var(--font-head), var(--font-body).
+    - Images: declare variables "image1".."imageN" and pass "images": [...] on the card; the builder fills them.
+    - Never global-replace inside a file with an embedded base64 image (it corrupts the image).
+  Test it in a 10–20 s clip before the full render, and look at frames AFTER each element has settled.
+-->
+<html lang="es" data-composition-id="gen-template" data-width="600" data-height="880" data-composition-duration="5"
+  data-composition-variables='[{"id":"title","type":"string","default":"Título"},{"id":"text","type":"string","default":"Texto"},
+    {"id":"cue","type":"number","default":1.0}]'>
+<head><meta charset="UTF-8" /><title>Template</title></head>
+<body>
+<template>
+<div id="root" data-composition-id="gen-template" data-duration="5" data-fps="30">
+<style>
+  #root { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font-body, Helvetica, Arial, sans-serif); }
+  .gt-panel { position:absolute; inset:0; border-radius:36px; background:var(--panel, #111820); border:1.5px solid rgba(255,255,255,.14); overflow:hidden; }
+  .gt-title { position:absolute; left:34px; top:40px; font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:50px; }
+  .gt-text { position:absolute; left:34px; top:130px; right:34px; font-size:28px; opacity:0; }
+  .gt-text b { color:var(--accent, #1A98FF); }
+</style>
+<div class="gt-panel" id="gt-panel">
+  <div class="gt-title" id="gt-title"></div>
+  <div class="gt-text" id="gt-text"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("root");
+  var V = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+  var DUR = Math.max(1, Number(V.dur) || parseFloat(root.dataset.duration || "5"));
+  var CUE = Number.isFinite(Number(V.cue)) ? Number(V.cue) : 1.0;
+  document.getElementById("gt-title").textContent = V.title || "Título";
+  document.getElementById("gt-text").textContent = V.text || "Texto";
+
+  var panel = document.getElementById("gt-panel");
+  var tl = gsap.timeline({ paused: true });
+  gsap.set(panel, { opacity: 0, y: 30 });
+  tl.to(panel, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);                // in
+  tl.fromTo("#gt-text", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35 }, CUE);   // on the spoken word
+  tl.to(panel, { opacity: 0, y: -16, duration: 0.35, ease: "power2.in" }, DUR - 0.35);      // out, from the real length
+  tl.seek(0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["gen-template"] = tl;
+})();
+</script>
+</div>
+</template>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+  gen-steps: a guide built row by row as the guest says each case (panel 600x880). Up to 6 rows.
+  Vars: kicker, title, sub (credit line), rows = "Caso|Respuesta|nivel(1-5);Caso 2|Respuesta 2|3;...",
+        r1..r6 (seconds from card start when each row appears), dur.
+  Long case text wraps inside 400 px so it stays out of the zone a seated person leans into.
+-->
+<html lang="es" data-composition-id="gen-steps" data-width="600" data-height="880" data-composition-duration="20"
+  data-composition-variables='[{"id":"kicker","type":"string","default":""},{"id":"title","type":"string","default":""},
+    {"id":"sub","type":"string","default":""},{"id":"rows","type":"string","default":""},
+    {"id":"r1","type":"number","default":0.3},{"id":"r2","type":"number","default":3},{"id":"r3","type":"number","default":6},
+    {"id":"r4","type":"number","default":9},{"id":"r5","type":"number","default":12},{"id":"r6","type":"number","default":15}]'>
+<head><meta charset="UTF-8" /><title>Steps</title></head>
+<body>
+<template>
+<div id="root" data-composition-id="gen-steps" data-duration="20" data-fps="30">
+<style>
+  #root { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font-body, Helvetica, Arial, sans-serif); }
+  .gs-panel { position:absolute; inset:0; border-radius:36px; background:var(--panel, #111820); border:1.5px solid rgba(255,255,255,.14); overflow:hidden; }
+  .gs-kicker { position:absolute; left:34px; top:28px; font-size:24px; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.62); }
+  .gs-title { position:absolute; left:34px; top:56px; font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:50px; letter-spacing:-.02em; white-space:nowrap; }
+  .gs-sub { position:absolute; left:34px; top:116px; font-size:22px; color:var(--accent, #1A98FF); white-space:nowrap; }
+  .gs-row { position:absolute; left:24px; right:24px; height:110px; border-radius:24px; background:rgba(255,255,255,.06); opacity:0; }
+  .gs-row.cur { background:rgba(255,255,255,.12); outline:2px solid var(--accent, #1A98FF); }
+  .gs-who { position:absolute; left:22px; top:12px; width:400px; font-size:22px; font-weight:700; line-height:1.15; }
+  .gs-ans { position:absolute; left:22px; bottom:10px; padding:5px 14px; border-radius:16px; background:var(--accent, #1A98FF); font-size:21px; font-weight:700; white-space:nowrap; }
+  .gs-bar { position:absolute; left:318px; bottom:16px; display:flex; gap:5px; }
+  .gs-bar i { width:18px; height:18px; border-radius:5px; background:rgba(255,255,255,.14); }
+  .gs-bar i.f { background:var(--accent, #1A98FF); }
+</style>
+<div class="gs-panel" id="gs-panel">
+  <div class="gs-kicker" id="gs-kicker"></div>
+  <div class="gs-title" id="gs-title"></div>
+  <div class="gs-sub" id="gs-sub"></div>
+  <div id="gs-rows"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("root");
+  var V = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+  function num(k, d) { var v = Number(V[k]); return Number.isFinite(v) ? v : d; }
+  var DUR = Math.max(1, Number(V.dur) || parseFloat(root.dataset.duration || "20"));
+  document.getElementById("gs-kicker").textContent = V.kicker || "";
+  document.getElementById("gs-title").textContent = V.title || "";
+  document.getElementById("gs-sub").textContent = V.sub || "";
+  var ROWS = String(V.rows || "").split(";").filter(Boolean).slice(0, 6).map(function (r) { var p = r.split("|"); return [p[0] || "", p[1] || "", Number(p[2]) || 0]; });
+  var CUES = [num("r1", 0.3), num("r2", 3), num("r3", 6), num("r4", 9), num("r5", 12), num("r6", 15)];
+  var GAP = ROWS.length > 5 ? 116 : 130;
+  var box = document.getElementById("gs-rows");
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  var rows = ROWS.map(function (r, k) {
+    var d = document.createElement("div"); d.className = "gs-row"; d.style.top = (156 + k * GAP) + "px";
+    var bars = r[2] ? '<div class="gs-bar">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i <= r[2] ? "f" : "") + '"></i>'; }).join("") + "</div>" : "";
+    d.innerHTML = '<div class="gs-who">' + esc(r[0]) + '</div><div class="gs-ans">' + esc(r[1]) + "</div>" + bars;
+    box.appendChild(d); return d;
+  });
+  var panel = document.getElementById("gs-panel");
+  var tl = gsap.timeline({ paused: true });
+  gsap.set(panel, { opacity: 0, y: 30, scale: 0.97, transformOrigin: "50% 0%" });
+  tl.to(panel, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 0);
+  rows.forEach(function (r, k) {
+    var t = CUES[k];
+    tl.fromTo(r, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, t);
+    tl.set(r, { className: "gs-row cur" }, t);
+    if (k) tl.set(rows[k - 1], { className: "gs-row" }, t);
+    var filled = r.querySelectorAll(".gs-bar i.f");
+    if (filled.length) tl.from(filled, { scale: 0, duration: 0.25, stagger: 0.07, ease: "back.out(3)" }, t + 0.25);
+  });
+  if (rows.length) tl.set(rows[rows.length - 1], { className: "gs-row" }, Math.min(DUR - 0.6, CUES[rows.length - 1] + 1.6));
+  tl.to(panel, { opacity: 0, y: -16, duration: 0.35, ease: "power2.in" }, DUR - 0.35);
+  tl.seek(0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["gen-steps"] = tl;
+})();
+</script>
+</div>
+</template>
+</body>
+</html>

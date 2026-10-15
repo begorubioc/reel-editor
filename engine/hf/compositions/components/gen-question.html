@@ -1,0 +1,87 @@
+<!doctype html>
+<!--
+  gen-question: hook band 1080x470. The audience's question in big type (line2 in the accent colour), an optional product
+  photo (image1), "Sí / No" undecided until `answerAt`, then the answer and a row of different people lighting up.
+  Vars: line1, line2, answer, answerAt, people (true/false), image1 (via the card's "images"), dur.
+-->
+<html lang="es" data-composition-id="gen-question" data-width="1080" data-height="470" data-composition-duration="5"
+  data-composition-variables='[{"id":"line1","type":"string","default":"¿Tu pregunta,"},{"id":"line2","type":"string","default":"en dos líneas?"},
+    {"id":"answer","type":"string","default":"Sí, todos"},{"id":"answerAt","type":"number","default":3},
+    {"id":"people","type":"boolean","default":true},{"id":"image1","type":"string","default":""}]'>
+<head><meta charset="UTF-8" /><title>Question hook</title></head>
+<body>
+<template>
+<div id="root" data-composition-id="gen-question" data-duration="5" data-fps="30">
+<style>
+  #root { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font-body, Helvetica, Arial, sans-serif); }
+  .gq-panel { position:absolute; left:36px; right:36px; top:0; bottom:0; border-radius:36px; background:var(--panel, #111820);
+              border:1.5px solid rgba(255,255,255,.14); overflow:hidden; }
+  .gq-q { position:absolute; left:40px; top:40px; width:640px; font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:56px;
+          line-height:1.04; letter-spacing:-.02em; }
+  .gq-q .b { color:var(--accent, #1A98FF); }
+  .gq-yn { position:absolute; left:40px; top:210px; display:flex; gap:16px; }
+  .gq-yn div { padding:10px 30px; border-radius:40px; font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:38px;
+               border:2px solid rgba(255,255,255,.35); color:rgba(255,255,255,.6); }
+  .gq-ans { position:absolute; left:40px; top:206px; font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:54px;
+            color:var(--accent, #1A98FF); opacity:0; }
+  .gq-img { position:absolute; right:40px; top:30px; width:240px; height:240px; object-fit:contain; }
+</style>
+<div class="gq-panel" id="gq-panel">
+  <div class="gq-q"><span id="gq-l1"></span><br><span class="b" id="gq-l2"></span></div>
+  <div class="gq-yn" id="gq-yn"><div id="gq-si">Sí</div><div id="gq-no">No</div></div>
+  <div class="gq-ans" id="gq-ans"></div>
+  <img class="gq-img" id="gq-img" alt="" />
+  <svg id="gq-svg" width="1008" height="470" viewBox="0 0 1008 470" style="position:absolute;left:0;top:0"></svg>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("root");
+  var V = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+  var DUR = Math.max(1, Number(V.dur) || parseFloat(root.dataset.duration || "5"));
+  var ANS = Number.isFinite(Number(V.answerAt)) ? Number(V.answerAt) : 3;
+  var PEOPLE = !(V.people === false || V.people === "false");
+  document.getElementById("gq-l1").textContent = V.line1 || "";
+  document.getElementById("gq-l2").textContent = V.line2 || "";
+  document.getElementById("gq-ans").textContent = V.answer || "";
+  var img = document.getElementById("gq-img");
+  if (V.image1) img.src = V.image1; else img.style.display = "none";
+  var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("gq-svg");
+  function el(tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
+
+  var SHAPES = [[0.92, 0], [1.05, 1], [0.8, 2], [1.0, 0], [0.88, 1], [1.08, 2], [0.95, 0], [0.84, 1], [1.02, 2]];
+  var people = PEOPLE ? SHAPES.map(function (pp, k) {
+    var s = pp[0], x = 70 + k * 100, base = 440, head = 22 * s, body = 92 * s;
+    var g = el("g", { opacity: 0.22 });
+    el("circle", { cx: x, cy: base - body - head - 8, r: head, fill: "#fff" }, g);
+    el("path", { d: "M" + (x - 34 * s) + " " + base + " v" + (-body + 26) + " a26 26 0 0 1 26 -26 h" + (68 * s - 52) + " a26 26 0 0 1 26 26 v" + (body - 26) + " Z",
+                 fill: pp[1] === 2 ? "var(--accent, #1A98FF)" : "#fff" }, g);
+    return g;
+  }) : [];
+
+  var panel = document.getElementById("gq-panel");
+  var tl = gsap.timeline({ paused: true });
+  gsap.set(panel, { opacity: 0, y: -24 });
+  tl.to(panel, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0);
+  tl.from(".gq-q", { x: -40, opacity: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+  tl.from(img, { scale: 0.5, opacity: 0, duration: 0.5, ease: "back.out(2)" }, 0.25);
+  tl.from("#gq-yn", { opacity: 0, y: 12, duration: 0.3 }, 0.6);
+  for (var t = 0.9; t < ANS - 0.3; t += 0.5) {
+    var on = Math.round((t - 0.9) / 0.5) % 2 === 0 ? "#gq-si" : "#gq-no", off = on === "#gq-si" ? "#gq-no" : "#gq-si";
+    tl.set(on, { borderColor: "var(--accent, #1A98FF)", color: "#fff" }, t);
+    tl.set(off, { borderColor: "rgba(255,255,255,.35)", color: "rgba(255,255,255,.6)" }, t);
+  }
+  tl.to("#gq-yn", { opacity: 0, duration: 0.2 }, ANS);
+  tl.fromTo("#gq-ans", { opacity: 0, scale: 0.7, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.4)" }, ANS + 0.05);
+  people.forEach(function (g, k) { tl.to(g, { opacity: 1, duration: 0.25 }, ANS + 0.1 + k * 0.08); });
+  tl.to(panel, { opacity: 0, y: -16, duration: 0.35, ease: "power2.in" }, DUR - 0.35);
+  tl.seek(0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["gen-question"] = tl;
+})();
+</script>
+</div>
+</template>
+</body>
+</html>

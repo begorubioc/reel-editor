@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  gen-outro: closing band 1080x470 — product photo (image2) with signal rings, white logo (image1), CTA pill and an
+  optional legal line (ad permit, disclaimer). Pass "images": ["logo-blanco.png", "producto.png"] on the card.
+  Vars: cta, note, image1, image2, dur. Best placed over a 2 s frozen tail so it never covers the last words.
+-->
+<html lang="es" data-composition-id="gen-outro" data-width="1080" data-height="470" data-composition-duration="3"
+  data-composition-variables='[{"id":"image1","type":"string","default":""},{"id":"image2","type":"string","default":""},
+    {"id":"cta","type":"string","default":"Conoce la marca"},{"id":"note","type":"string","default":""}]'>
+<head><meta charset="UTF-8" /><title>Outro</title></head>
+<body>
+<template>
+<div id="root" data-composition-id="gen-outro" data-duration="3" data-fps="30">
+<style>
+  #root { position:absolute; inset:0; pointer-events:none; color:#fff; font-family:var(--font-body, Helvetica, Arial, sans-serif); }
+  .go-panel { position:absolute; left:36px; right:36px; top:0; bottom:0; border-radius:36px; background:var(--panel, #111820);
+              border:1.5px solid rgba(255,255,255,.14); overflow:hidden; }
+  .go-prod { position:absolute; left:40px; top:75px; width:280px; height:280px; object-fit:contain; }
+  .go-logo { position:absolute; left:372px; top:96px; width:560px; height:150px; object-fit:contain; object-position:left center; }
+  .go-cta { position:absolute; left:372px; top:268px; padding:20px 40px; border-radius:60px; background:var(--accent, #1A98FF); color:#fff; white-space:nowrap;
+            font-family:var(--font-head, Helvetica, sans-serif); font-weight:700; font-size:46px; }
+  .go-note { position:absolute; left:0; right:0; bottom:20px; text-align:center; font-size:19px; color:rgba(255,255,255,.5); }
+</style>
+<div class="go-panel" id="go-panel">
+  <svg id="go-svg" width="360" height="470" viewBox="0 0 360 470" style="position:absolute;left:0;top:0"></svg>
+  <img class="go-prod" id="go-prod" alt="" />
+  <img class="go-logo" id="go-logo" alt="" />
+  <div class="go-cta" id="go-cta"></div>
+  <div class="go-note" id="go-note"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("root");
+  var V = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+  var DUR = Math.max(1, Number(V.dur) || parseFloat(root.dataset.duration || "3"));
+  document.getElementById("go-cta").textContent = V.cta || "Conoce la marca";
+  document.getElementById("go-note").textContent = V.note || "";
+  var logo = document.getElementById("go-logo"), prod = document.getElementById("go-prod");
+  if (V.image1) logo.src = V.image1; else logo.style.display = "none";
+  if (V.image2 && V.image2 !== V.image1) prod.src = V.image2; else prod.style.display = "none";
+  var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("go-svg");
+  var rings = [0, 1, 2].map(function () { var c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", 180); c.setAttribute("cy", 215); c.setAttribute("r", 120); c.setAttribute("fill", "none");
+    c.setAttribute("stroke", "var(--accent, #1A98FF)"); c.setAttribute("stroke-width", 4); c.setAttribute("opacity", 0); svg.appendChild(c); return c; });
+
+  var panel = document.getElementById("go-panel");
+  var tl = gsap.timeline({ paused: true });
+  gsap.set(panel, { opacity: 0, y: -24 });
+  tl.to(panel, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0);
+  tl.fromTo(prod, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }, 0.15);
+  tl.fromTo(logo, { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 0.35);
+  tl.fromTo("#go-cta", { opacity: 0, scale: 0.6, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.4)" }, 0.75);
+  if (V.image2) rings.forEach(function (r, k) {
+    for (var t = 0.6 + k * 0.5; t < DUR; t += 1.5) tl.fromTo(r, { attr: { r: 130 }, opacity: 0.8 }, { attr: { r: 185 }, opacity: 0, duration: 1.4, ease: "power1.out" }, t);
+  });
+  tl.seek(0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["gen-outro"] = tl;
+})();
+</script>
+</div>
+</template>
+</body>
+</html>
